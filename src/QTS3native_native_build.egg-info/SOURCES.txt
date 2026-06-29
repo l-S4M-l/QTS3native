@@ -1,0 +1,13 @@
+LICENCE
+README.md
+pyproject.toml
+src/QTS3native/__init__.py
+src/QTS3native/keylistener.py
+src/QTS3native/log_gui.py
+src/QTS3native/qtElements.py
+src/QTS3native/rpcs3Hooks.py
+src/QTS3native_native_build.egg-info/PKG-INFO
+src/QTS3native_native_build.egg-info/SOURCES.txt
+src/QTS3native_native_build.egg-info/dependency_links.txt
+src/QTS3native_native_build.egg-info/requires.txt
+src/QTS3native_native_build.egg-info/top_level.txt

@@ -1,8 +1,6 @@
 from PyQt5 import QtWidgets, QtCore
 from .rpcs3Hooks import skate_3_internal_menu_controller, ControllerThread, Controller
 from .keylistener import GlobalKeyboardListener, Keys
-from pymem import Pymem
-import sys
 import time
 import clipboard
 
@@ -132,7 +130,7 @@ class bind_handler(QtCore.QObject):
                 if bind_key == self.binds.right_stick_click:
                     current_value = controller.right_stick.click
 
-            
+
             if isinstance(expected_value, bool):
                 if current_value != expected_value:
                     bind_hit = False
@@ -424,6 +422,9 @@ class sub_menu(QtCore.QObject):
     def _set_menu_controller(self, menu_controller):
         self.menu_controller = menu_controller
 
+    def controller_change(self, controller:Controller):
+        pass
+
     def set_title(self,title):
         self._title = title
     def title(self):
@@ -528,13 +529,16 @@ class sub_menu(QtCore.QObject):
             self._selected_item.key_pressed(keys)
 
 class menu_controller(QtCore.QObject):
-    def __init__(self, parent = None, input_type:input_types=input_types.controller):
+    def __init__(self, parent = None, input_type:input_types=input_types.controller, game_memory_client = None):
         super().__init__(parent)
         self._menu:sub_menu = None
 
-        process = Pymem("rpcs3.exe")
-        self.internal_menu_controller = skate_3_internal_menu_controller(process)
-        self.controller = ControllerThread(rpcs3_process=process)
+        if game_memory_client == None:
+            raise ValueError("game_memory_client is required.")
+
+        self.internal_menu_controller = skate_3_internal_menu_controller(game_memory_client=game_memory_client)
+
+        self.controller = ControllerThread(game_memory_client=game_memory_client)
         self.controller.state_changed.connect(self.controller_input_enter)
         self.controller.start()
         self.bind_handler = bind_handler(controller_thread=self.controller, input_type = input_type)
@@ -663,70 +667,3 @@ class menu_controller(QtCore.QObject):
             self.internal_menu_controller.show()
             self.menu_shown = 1
 
-
-if __name__ == "__main__":
-
-    app = QtWidgets.QApplication(sys.argv)
-    
-    test_case = 1
-    if test_case == 1:
-
-        class new_sub_menu(sub_menu):
-            def __init__(self, parent=None):
-                super().__init__(parent)
-
-            def b_button_pressed(self):
-                if self.menu_controller:
-                    self.menu_controller.close_menu()
-
-        new_menu = new_sub_menu()
-
-        typing_menu_item = menu_typing_item()
-        typing_menu_item.set_label("Typing Shit")
-        new_menu.add_item(typing_menu_item)
-
-        menu_option_new = menu_option_item()
-        menu_option_new.set_label("option pick")
-        menu_option_new.add_items([
-            menu_option("option01"),
-            menu_option("option02"),
-            menu_option("option03"),
-            menu_option("option04"),
-            menu_option("option05"),
-            menu_option("option06"),
-            menu_option("option07"),
-            menu_option("option08"),
-            menu_option("option09"),
-            menu_option("option10"),
-            menu_option("option11"),
-            menu_option("option12"),
-            menu_option("option13"),
-        ])
-
-        new_menu.add_item(menu_option_new)
-
-        new_slider = menu_slider_item()
-        new_slider.set_label("slider testing")
-        new_slider.set_range((41, 67)) 
-
-        new_menu.add_item(new_slider)
-
-        for i in range(10):
-            new_menu_item = menu_item()
-            new_menu_item.set_text(f"Hello world{i}")
-            new_menu.add_item(new_menu_item)
-
-        new_menu.set_selected_item(typing_menu_item)
-        new_menu.set_title("TESTING TITLE")
-
-        new_menu_controller = menu_controller()
-        new_menu_controller.set_menu(new_menu)
-
-        menu_bind_handler = new_menu_controller.bind_handler
-        new_menu_controller.set_bind([menu_bind_handler.binds.right_stick_click])
-
-    if test_case == 2:
-        pass
-
-
-    sys.exit(app.exec_())

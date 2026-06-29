@@ -3,54 +3,87 @@ import pygetwindow as gw
 import win32gui
 import sys
 
+
 class _OutlinedLabel(QtWidgets.QLabel):
     def __init__(self, text="", parent=None):
-        super().__init__(parent)
+        super().__init__(text, parent)
         self.text_color = QtGui.QColor("white")
         self.outline_color = QtGui.QColor("black")
         self.outline_width = 2
 
     def paintEvent(self, event):
-        text = self.text()
-        if not text:
+        if not self.text():
             return
 
         painter = QtGui.QPainter(self)
-        painter.setRenderHint(QtGui.QPainter.Antialiasing)
         painter.setRenderHint(QtGui.QPainter.TextAntialiasing)
+        painter.setRenderHint(QtGui.QPainter.Antialiasing)
+        painter.setFont(self.font())
 
-        path = QtGui.QPainterPath()
-        font_metrics = QtGui.QFontMetrics(self.font())
-        path.addText(0, font_metrics.ascent(), self.font(), text)
+        flags = int(self.alignment()) | int(QtCore.Qt.TextWordWrap)
 
-        bounds = path.boundingRect()
-        x = (self.width() - bounds.width()) / 2 - bounds.x()
-        y = (self.height() - bounds.height()) / 2 - bounds.y()
+        draw_rect = self.rect().adjusted(
+            self.outline_width,
+            self.outline_width,
+            -self.outline_width,
+            -self.outline_width
+        )
 
-        painter.translate(x, y)
+        painter.setPen(self.outline_color)
 
-        painter.setPen(QtGui.QPen(self.outline_color, self.outline_width))
-        painter.setBrush(self.text_color)
-        painter.drawPath(path)
+        for offset_x in range(-self.outline_width, self.outline_width + 1):
+            for offset_y in range(-self.outline_width, self.outline_width + 1):
+                if offset_x == 0 and offset_y == 0:
+                    continue
+
+                painter.drawText(
+                    draw_rect.translated(offset_x, offset_y),
+                    flags,
+                    self.text()
+                )
+
+        painter.setPen(self.text_color)
+        painter.drawText(draw_rect, flags, self.text())
 
 
 class log_window(QtWidgets.QWidget):
-    def setupUi(self):
+    def __init__(
+        self,
+        parent: QtWidgets.QWidget | None = None,
+        flags: QtCore.Qt.WindowFlags = QtCore.Qt.WindowFlags(),
+        width: int = 289,
+        height: int = 500,
+    ):
+        super().__init__(parent, flags)
 
+        self._width = width
+        self._height = height
+
+    def setupUi(self):
         self.x_offset = 10
         self.y_offset = 20
+        
 
-        self.setWindowFlags(QtCore.Qt.Window | QtCore.Qt.CustomizeWindowHint | QtCore.Qt.FramelessWindowHint | QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowStaysOnTopHint | QtCore.Qt.WindowDoesNotAcceptFocus) # type: ignore
-        self.setAttribute(QtCore.Qt.WA_TranslucentBackground) # type: ignore
+        self.setWindowFlags(
+            QtCore.Qt.Window
+            | QtCore.Qt.CustomizeWindowHint
+            | QtCore.Qt.FramelessWindowHint
+            | QtCore.Qt.WindowTitleHint
+            | QtCore.Qt.WindowStaysOnTopHint
+            | QtCore.Qt.WindowDoesNotAcceptFocus
+        )
+        self.setAttribute(QtCore.Qt.WA_TranslucentBackground)
         self.current_text = ""
 
         self.setObjectName("Form")
-        self.resize(289, 500)
-        self.label = _OutlinedLabel(self)
-        self.label.setGeometry(QtCore.QRect(0, 0, 261, 500))
-        self.label.setStyleSheet("background-color: rgba(0, 0, 0,0);\n"
-        "font: 63 10pt \"Bahnschrift SemiBold\";")
-        self.label.setAlignment(QtCore.Qt.AlignLeading|QtCore.Qt.AlignLeft|QtCore.Qt.AlignTop)
+        self.resize(self._width, self._height)
+
+        self.label = _OutlinedLabel("", self)
+        self.label.setGeometry(QtCore.QRect(0, 0, self._width, self._height))
+        self.label.setStyleSheet(
+            'background-color: transparent; font: 63 10pt "Bahnschrift SemiBold";'
+        )
+        self.label.setAlignment(QtCore.Qt.AlignLeft | QtCore.Qt.AlignTop)
         self.label.setText("")
         self.label.setObjectName("label")
 
@@ -98,7 +131,6 @@ class log_window(QtWidgets.QWidget):
 
         return False
 
-
     def get_rpcs3_window_location(self):
         found_hwnd = None
 
@@ -108,32 +140,34 @@ class log_window(QtWidgets.QWidget):
 
                 if ("FPS" in title and "Skate 3" in title) and ("BLUS" in title or "BLES" in title):
                     found_hwnd = current_window._hWnd
-                    
+
             except Exception as e:
                 print(e)
+
+        if found_hwnd is None:
+            return None
 
         is_vis = self.is_hwnd_visible_9_point(found_hwnd)
         client_left, client_top, _, _ = win32gui.GetClientRect(found_hwnd)
         x, y = win32gui.ClientToScreen(found_hwnd, (client_left, client_top))
         return (x, y, is_vis)
-    
-    def log(self, str):
-        self.current_text = f"{str}\n{self.current_text}"
+
+    def log(self, text):
+        self.current_text = f"{text}\n{self.current_text}"
         self.label.setText(self.current_text)
-        
-    def _set_text(self, str):
-        self.current_text = str
+
+    def _set_text(self, text):
+        self.current_text = text
         self.label.setText(self.current_text)
 
     def move_window_to_rpcs3(self):
         window_pos = self.get_rpcs3_window_location()
 
-        if window_pos == None:
+        if window_pos is None:
             return
 
         x = window_pos[0]
         y = window_pos[1]
-
 
         self.move(x + self.x_offset, y + self.y_offset)
         self.setVisible(window_pos[2])
@@ -145,5 +179,8 @@ if __name__ == "__main__":
     log_windows = log_window()
     log_windows.setupUi()
     log_windows.show()
-    
+    log_windows.log("hello")
+    log_windows.log("this should outline")
+    log_windows.log("multi line works now")
+
     sys.exit(app.exec_())

@@ -3,8 +3,8 @@ requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "QTS3native"
-version = "1.2.2"
+name = "QTS3native-native-build"
+version = "1.3.1"
 description = "PyQt menu, key listener, and RPCS3 hook helpers for Skate 3 native tooling"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -12,7 +12,7 @@ license = { text = "MIT" }
 authors = [
   { name = "S4M" }
 ]
-keywords = ["rpcs3", "skate3", "pyqt", "modding", "pymem"]
+keywords = ["rpcs3", "skate3", "pyqt", "modding"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
